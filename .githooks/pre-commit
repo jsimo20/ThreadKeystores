@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Block commits containing secrets. Configured via: git config core.hooksPath .githooks
+set -e
+
+GITLEAKS=""
+for p in \
+  "$(command -v gitleaks 2>/dev/null)" \
+  "/c/Users/James/AppData/Local/Microsoft/WinGet/Packages/Gitleaks.Gitleaks_Microsoft.Winget.Source_8wekyb3d8bbwe/gitleaks.exe" \
+  "$LOCALAPPDATA/Microsoft/WinGet/Packages/Gitleaks.Gitleaks_Microsoft.Winget.Source_8wekyb3d8bbwe/gitleaks.exe"
+do
+  if [ -n "$p" ] && [ -x "$p" ]; then GITLEAKS="$p"; break; fi
+done
+
+if [ -z "$GITLEAKS" ]; then
+  echo "pre-commit: gitleaks not found; secret scan SKIPPED. Install: winget install Gitleaks.Gitleaks"
+  exit 0
+fi
+
+"$GITLEAKS" protect --staged --redact --no-banner -v
