@@ -1,0 +1,46 @@
+name: Claude PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '**.py'
+      - '.claude/agents/**'
+      - '.github/workflows/claude-review.yml'
+
+permissions:
+  pull-requests: write
+  contents: read
+  issues: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # need full history for git diff against base
+
+      - name: Run Claude code review
+        uses: anthropics/claude-code-action@v1
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          prompt: |
+            You are running inside the `claude-review` GitHub Action for PR #${{ github.event.pull_request.number }}
+            on branch ${{ github.event.pull_request.head.ref }} against base ${{ github.event.pull_request.base.ref }}.
+
+            Delegate this review to the `python-code-reviewer` subagent defined in `.claude/agents/python-code-reviewer.md`.
+            That agent's prompt is the source of truth — follow its rubric, severity tagging, and output format.
+
+            Post findings as inline PR comments where possible (use the GitHub MCP tools available to you).
+            Finish with the top-level summary block as defined in the subagent's prompt.
+
+            Do NOT modify any files. Do NOT push commits. Review only.
+          claude_args: |
+            {
+              "model": "claude-opus-4-5",
+              "max_turns": 30
+            }
