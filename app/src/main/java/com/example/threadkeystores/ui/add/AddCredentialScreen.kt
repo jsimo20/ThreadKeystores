@@ -22,10 +22,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Router
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,37 +53,28 @@ import com.example.threadkeystores.MainActivity
 import com.example.threadkeystores.ui.components.DetailSection
 import com.example.threadkeystores.ui.components.PillStatus
 import com.example.threadkeystores.ui.components.PillTone
-import com.example.threadkeystores.ui.components.SectionTone
 import com.example.threadkeystores.ui.theme.GeistMono
 import com.example.threadkeystores.ui.theme.ThreadTheme
 
 /**
- * Add Credential — three creation modes, one form.
+ * Add Credential — two creation modes, one form.
  *
- * The mode selector at the top is a 3-up grid of "mode cards" (not chips) —
- * each is a tap target with an icon tile, title, and one-line subtitle.
- * Required and Advanced fields are split into Phase 2 DetailSection blocks.
- * The live "ODS Preview" section at the bottom updates as the user types.
+ * The mode selector at the top is a 2-up grid of "mode cards" — each is a tap
+ * target with an icon tile, title, and one-line subtitle. The selected card is
+ * outlined in Spectrum-blue with a check pill. The live "ODS Preview" section
+ * at the bottom updates as the user types in TLV hex mode.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddCredentialScreen(
     activity: MainActivity,
     snackbarHostState: SnackbarHostState,
-    prefillBorderAgentId: String? = null,
-    prefillNetworkName: String? = null,
     onNavigateBack: () -> Unit,
     viewModel: AddCredentialViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val previewHex by viewModel.previewOdsTlvHex.collectAsState()
 
-    LaunchedEffect(prefillBorderAgentId) {
-        if (prefillBorderAgentId != null) viewModel.setBorderAgentId(prefillBorderAgentId)
-    }
-    LaunchedEffect(prefillNetworkName) {
-        if (!prefillNetworkName.isNullOrEmpty()) viewModel.setNetworkName(prefillNetworkName)
-    }
     LaunchedEffect(Unit) {
         viewModel.message.collect { msg -> snackbarHostState.showSnackbar(msg) }
     }
@@ -134,14 +123,6 @@ fun AddCredentialScreen(
                     modifier = Modifier.weight(1f),
                 )
                 ModeCard(
-                    icon = Icons.Filled.Edit,
-                    title = "Attributes",
-                    subtitle = "Channel, PAN, key…",
-                    selected = uiState.mode == AddMode.NETWORK_ATTRS,
-                    onClick = { viewModel.setMode(AddMode.NETWORK_ATTRS) },
-                    modifier = Modifier.weight(1f),
-                )
-                ModeCard(
                     icon = Icons.Filled.Code,
                     title = "TLV hex",
                     subtitle = "Paste a dataset",
@@ -172,7 +153,6 @@ fun AddCredentialScreen(
 
             when (uiState.mode) {
                 AddMode.RANDOM -> RandomModeForm(uiState, viewModel)
-                AddMode.NETWORK_ATTRS -> NetworkAttrsForm(uiState, viewModel)
                 AddMode.TLV_HEX -> TlvHexForm(uiState, viewModel)
             }
 
@@ -317,130 +297,6 @@ private fun RandomModeForm(uiState: AddUiState, vm: AddCredentialViewModel) {
 }
 
 @Composable
-private fun NetworkAttrsForm(uiState: AddUiState, vm: AddCredentialViewModel) {
-    DetailSection(
-        title = "Required",
-        icon = Icons.Filled.Edit,
-        trailing = { PillStatus("REQUIRED", tone = PillTone.Blue) },
-    ) {
-        OutlinedTextField(
-            value = uiState.networkName,
-            onValueChange = { vm.setNetworkName(it) },
-            label = { Text("Network name (max 16 chars)") },
-            placeholder = { Text("e.g. MyThreadNet") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = uiState.networkAttrChannel,
-            onValueChange = { vm.setNetworkAttrChannel(it) },
-            label = { Text("Channel (11–26)") },
-            placeholder = { Text("e.g. 15") },
-            isError = uiState.networkAttrChannelError != null,
-            supportingText = uiState.networkAttrChannelError?.let { err ->
-                { Text(err, color = MaterialTheme.colorScheme.error) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = uiState.networkAttrPanId,
-            onValueChange = { vm.setNetworkAttrPanId(it) },
-            label = { Text("PAN ID (hex, e.g. ABCD)") },
-            placeholder = { Text("ABCD") },
-            isError = uiState.networkAttrPanIdError != null,
-            supportingText = uiState.networkAttrPanIdError?.let { err ->
-                { Text(err, color = MaterialTheme.colorScheme.error) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = uiState.networkAttrNetworkKey,
-            onValueChange = { vm.setNetworkAttrNetworkKey(it) },
-            label = { Text("Network key (32 hex chars)") },
-            placeholder = { Text("e.g. 00112233445566778899AABBCCDDEEFF") },
-            isError = uiState.networkAttrNetworkKeyError != null,
-            supportingText = uiState.networkAttrNetworkKeyError?.let { err ->
-                { Text(err, color = MaterialTheme.colorScheme.error) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-    }
-
-    DetailSection(
-        title = "Advanced",
-        icon = Icons.Filled.Tune,
-        tone = SectionTone.Amber,
-        trailing = { PillStatus("OPTIONAL", tone = PillTone.Grey) },
-    ) {
-        Text(
-            text = "Leave any field blank to auto-generate. Mesh Local Prefix and " +
-                "Active Timestamp can be read from the Discovery tab's TXT records " +
-                "(`ml` and `at`); PSKc isn't advertised via mDNS.",
-            fontSize = 11.5.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = uiState.networkAttrExtPanId,
-            onValueChange = { vm.setNetworkAttrExtPanId(it) },
-            label = { Text("Extended PAN ID (16 hex chars)") },
-            placeholder = { Text("Leave blank to auto-generate") },
-            isError = uiState.networkAttrExtPanIdError != null,
-            supportingText = uiState.networkAttrExtPanIdError?.let { err ->
-                { Text(err, color = MaterialTheme.colorScheme.error) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = uiState.networkAttrPskc,
-            onValueChange = { vm.setNetworkAttrPskc(it) },
-            label = { Text("PSKc (32 hex chars)") },
-            placeholder = { Text("Leave blank to auto-generate") },
-            isError = uiState.networkAttrPskcError != null,
-            supportingText = uiState.networkAttrPskcError?.let { err ->
-                { Text(err, color = MaterialTheme.colorScheme.error) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = uiState.networkAttrMeshLocalPrefix,
-            onValueChange = { vm.setNetworkAttrMeshLocalPrefix(it) },
-            label = { Text("Mesh Local Prefix (16 hex chars, starts FD)") },
-            placeholder = { Text("e.g. FD2DC0D7B8DD0CAD") },
-            isError = uiState.networkAttrMeshLocalPrefixError != null,
-            supportingText = uiState.networkAttrMeshLocalPrefixError?.let { err ->
-                { Text(err, color = MaterialTheme.colorScheme.error) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = uiState.networkAttrActiveTimestamp,
-            onValueChange = { vm.setNetworkAttrActiveTimestamp(it) },
-            label = { Text("Active timestamp (seconds)") },
-            placeholder = { Text("e.g. 1773209532 or 0x69C5C7BC") },
-            isError = uiState.networkAttrActiveTimestampError != null,
-            supportingText = uiState.networkAttrActiveTimestampError?.let { err ->
-                { Text(err, color = MaterialTheme.colorScheme.error) }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-    }
-}
-
-@Composable
 private fun TlvHexForm(uiState: AddUiState, vm: AddCredentialViewModel) {
     DetailSection(
         title = "Dataset",
@@ -481,8 +337,7 @@ private fun OdsPreviewSection(hex: String) {
     ) {
         Text(
             text = "Pure-functional preview of the TLV that will be submitted. " +
-                "Truncated to first 96 characters; full TLV is regenerated " +
-                "with fresh randomness for any blank optional at submit.",
+                "Truncated to first 96 characters.",
             fontSize = 11.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

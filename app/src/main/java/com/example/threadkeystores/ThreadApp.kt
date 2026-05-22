@@ -1,6 +1,5 @@
 package com.example.threadkeystores
 
-import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -40,19 +39,7 @@ sealed class Screen(val route: String, val label: String) {
     data object MenuTab : Screen("menu", "Menu")
     data object MenuClearPreferred : Screen("menu/clear-preferred", "Clear Preferred Credentials")
     data object MenuLogs : Screen("menu/logs", "App Logs")
-    data object Add : Screen(
-        "add?borderAgentId={borderAgentId}&networkName={networkName}",
-        "Add Credential"
-    ) {
-        fun createRoute(borderAgentId: String? = null, networkName: String? = null): String {
-            val params = mutableListOf<String>()
-            if (borderAgentId != null) params += "borderAgentId=$borderAgentId"
-            if (!networkName.isNullOrEmpty()) {
-                params += "networkName=${Uri.encode(networkName)}"
-            }
-            return if (params.isEmpty()) "add" else "add?" + params.joinToString("&")
-        }
-    }
+    data object Add : Screen("add", "Add Credential")
     data object Detail : Screen("detail/{index}", "Credential Detail") {
         fun createRoute(index: Int): String = "detail/$index"
     }
@@ -114,7 +101,7 @@ fun ThreadApp(
                 HomeScreen(
                     activity = activity,
                     snackbarHostState = snackbarHostState,
-                    onNavigateToAdd = { navController.navigate(Screen.Add.createRoute()) },
+                    onNavigateToAdd = { navController.navigate(Screen.Add.route) },
                     onNavigateToDetail = { index ->
                         navController.navigate(Screen.Detail.createRoute(index))
                     },
@@ -144,29 +131,10 @@ fun ThreadApp(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
-            composable(
-                route = Screen.Add.route,
-                arguments = listOf(
-                    navArgument("borderAgentId") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    },
-                    navArgument("networkName") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    }
-                )
-            ) { backStackEntry ->
-                val borderAgentId = backStackEntry.arguments?.getString("borderAgentId")
-                val networkName = backStackEntry.arguments?.getString("networkName")
-                    ?.let { Uri.decode(it) }
+            composable(Screen.Add.route) {
                 AddCredentialScreen(
                     activity = activity,
                     snackbarHostState = snackbarHostState,
-                    prefillBorderAgentId = borderAgentId,
-                    prefillNetworkName = networkName,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
@@ -174,14 +142,6 @@ fun ThreadApp(
                 DiscoveryScreen(
                     activity = activity,
                     snackbarHostState = snackbarHostState,
-                    onPrefillAdd = { baidHex, networkName ->
-                        navController.navigate(
-                            Screen.Add.createRoute(
-                                borderAgentId = baidHex,
-                                networkName = networkName,
-                            )
-                        )
-                    },
                 )
             }
             composable(Screen.MenuTab.route) {

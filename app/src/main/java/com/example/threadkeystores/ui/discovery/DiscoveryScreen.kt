@@ -69,17 +69,12 @@ import kotlinx.coroutines.launch
  *   1. Radar header  — status copy + spinner + Scan/Stop button.
  *   2. Router list   — one Phase 2 BorderRouterCard per router, with a
  *                      collapsible TXT records block below each card.
- *
- * @param onPrefillAdd When non-null, the "Pre-fill new credential" CTA on
- *                     compliant cards invokes this with the BAID hex and
- *                     network name. When null, the CTA renders but no-ops.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoveryScreen(
     activity: MainActivity,
     snackbarHostState: SnackbarHostState,
-    onPrefillAdd: ((borderAgentIdHex: String, networkName: String?) -> Unit)? = null,
     viewModel: DiscoveryViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -143,11 +138,6 @@ fun DiscoveryScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         DiscoveryRouterCard(
                             router = router,
-                            onPrefill = {
-                                val baidHex = router.borderAgentId?.toHex()
-                                    ?: return@DiscoveryRouterCard
-                                onPrefillAdd?.invoke(baidHex, router.networkName)
-                            },
                             onToggleTxt = {
                                 expandedTxt[router.serviceName] = !isOpen
                             },
@@ -282,7 +272,6 @@ private fun EmptyState() {
 @Composable
 private fun DiscoveryRouterCard(
     router: DiscoveredBorderRouter,
-    onPrefill: () -> Unit,
     onToggleTxt: () -> Unit,
 ) {
     val vendor = router.txtRecords["vn"]?.takeIf { it.isNotBlank() } ?: "Unknown"
@@ -306,7 +295,6 @@ private fun DiscoveryRouterCard(
         panIdHex = null,
         threadVersion = threadVersion,
         isCompliant = isCompliant,
-        onPrefill = onPrefill,
         onToggleTxt = onToggleTxt,
     )
 }
