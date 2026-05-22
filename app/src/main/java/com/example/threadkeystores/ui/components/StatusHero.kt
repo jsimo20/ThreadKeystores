@@ -1,10 +1,12 @@
 package com.example.threadkeystores.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -150,7 +152,7 @@ fun KeystoreStatusHero(
                 Metric(value = routerCount.toString(), label = "routers nearby")
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -162,20 +164,28 @@ fun KeystoreStatusHero(
                     color = Color.White.copy(alpha = 0.78f),
                     fontSize = 11.sp,
                 )
-                onProbeClick?.let { _ ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                onProbeClick?.let { click ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color.White)
+                            .clickable(onClick = click)
+                            .padding(PaddingValues(horizontal = 14.dp, vertical = 8.dp)),
+                    ) {
                         Text(
-                            text = "Probe preferred",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            text = "Get preferred",
+                            color = SpectrumBlue,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.1).sp,
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(14.dp),
+                            tint = SpectrumBlue,
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
