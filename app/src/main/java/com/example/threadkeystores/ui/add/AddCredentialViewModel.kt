@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.security.SecureRandom
 
 enum class AddMode { RANDOM, TLV_HEX }
 
@@ -76,16 +77,27 @@ class AddCredentialViewModel(application: Application) : AndroidViewModel(applic
     fun addCredential() {
         val state = _uiState.value
 
+        // BAID is optional in RANDOM mode (auto-generate if blank). Required
+        // in TLV_HEX mode — that path implies "I have a real dataset for a
+        // real router," and the BAID is the GPS keystore key.
         val cleanBaId = state.borderAgentId.replace(" ", "").replace(":", "")
-        if (cleanBaId.length != 32 || !cleanBaId.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }) {
-            _uiState.value = state.copy(borderAgentIdError = "Must be 32 hex characters (16 bytes)")
-            return
+        val borderAgentIdBytes: ByteArray = when {
+            cleanBaId.isEmpty() && state.mode == AddMode.RANDOM ->
+                ByteArray(16).also { SecureRandom().nextBytes(it) }
+            cleanBaId.length == 32 &&
+                cleanBaId.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' } ->
+                cleanBaId.hexToByteArray()
+            else -> {
+                _uiState.value = state.copy(
+                    borderAgentIdError = "Must be 32 hex characters (16 bytes)"
+                )
+                return
+            }
         }
 
         viewModelScope.launch {
             _uiState.value = state.copy(isLoading = true)
             try {
-                val borderAgentIdBytes = cleanBaId.hexToByteArray()
                 val credentials = when (state.mode) {
                     AddMode.RANDOM -> {
                         val builder = ThreadNetworkCredentials.newRandomizedBuilder()

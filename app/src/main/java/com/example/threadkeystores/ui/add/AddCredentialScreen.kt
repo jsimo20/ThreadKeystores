@@ -132,16 +132,25 @@ fun AddCredentialScreen(
                 )
             }
 
+            val baidOptional = uiState.mode == AddMode.RANDOM
             DetailSection(
                 title = "Border Agent",
                 icon = Icons.Filled.Router,
-                trailing = { PillStatus("REQUIRED", tone = PillTone.Blue) },
+                trailing = {
+                    if (baidOptional) PillStatus("OPTIONAL", tone = PillTone.Grey)
+                    else PillStatus("REQUIRED", tone = PillTone.Blue)
+                },
             ) {
                 OutlinedTextField(
                     value = uiState.borderAgentId,
                     onValueChange = { viewModel.setBorderAgentId(it) },
                     label = { Text("Border Agent ID (32 hex chars)") },
-                    placeholder = { Text("e.g. 0102030405060708090A0B0C0D0E0F10") },
+                    placeholder = {
+                        Text(
+                            if (baidOptional) "Leave blank to auto-generate"
+                            else "e.g. 0102030405060708090A0B0C0D0E0F10"
+                        )
+                    },
                     isError = uiState.borderAgentIdError != null,
                     supportingText = uiState.borderAgentIdError?.let { err ->
                         { Text(err, color = MaterialTheme.colorScheme.error) }
