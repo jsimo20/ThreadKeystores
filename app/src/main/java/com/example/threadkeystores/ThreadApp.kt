@@ -168,7 +168,15 @@ fun ThreadApp(activity: MainActivity) {
             composable(Screen.Discovery.route) {
                 DiscoveryScreen(
                     activity = activity,
-                    snackbarHostState = snackbarHostState
+                    snackbarHostState = snackbarHostState,
+                    onPrefillAdd = { baidHex, networkName ->
+                        navController.navigate(
+                            Screen.Add.createRoute(
+                                borderAgentId = baidHex,
+                                networkName = networkName,
+                            )
+                        )
+                    },
                 )
             }
             composable(Screen.MenuTab.route) {
