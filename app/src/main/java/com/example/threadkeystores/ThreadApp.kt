@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.threadkeystores.data.ThemeMode
 import com.example.threadkeystores.ui.add.AddCredentialScreen
 import com.example.threadkeystores.ui.detail.CredentialDetailScreen
 import com.example.threadkeystores.ui.discovery.DiscoveryScreen
@@ -61,7 +62,11 @@ sealed class Screen(val route: String, val label: String) {
 val bottomNavItems = listOf(Screen.Home, Screen.Discovery, Screen.MenuTab)
 
 @Composable
-fun ThreadApp(activity: MainActivity) {
+fun ThreadApp(
+    activity: MainActivity,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -181,6 +186,8 @@ fun ThreadApp(activity: MainActivity) {
             }
             composable(Screen.MenuTab.route) {
                 MenuScreen(
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
                     onNavigateToClearPreferred = {
                         navController.navigate(Screen.MenuClearPreferred.route)
                     },

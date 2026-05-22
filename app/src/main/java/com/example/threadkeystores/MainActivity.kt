@@ -9,6 +9,13 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.threadkeystores.data.ThemeMode
+import com.example.threadkeystores.data.ThemePreferenceStore
 import com.example.threadkeystores.ui.theme.ThreadKeystoresTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,9 +33,25 @@ class MainActivity : ComponentActivity() {
             onIntentResult?.invoke(result)
         }
 
+        val themeStore = ThemePreferenceStore(this)
+
         setContent {
-            ThreadKeystoresTheme {
-                ThreadApp(activity = this)
+            var themeMode by remember { mutableStateOf(themeStore.get()) }
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            ThreadKeystoresTheme(darkTheme = darkTheme) {
+                ThreadApp(
+                    activity = this,
+                    themeMode = themeMode,
+                    onThemeModeChange = { newMode ->
+                        themeMode = newMode
+                        themeStore.set(newMode)
+                    },
+                )
             }
         }
     }
