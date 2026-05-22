@@ -6,11 +6,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.threadkeystores.data.BorderAgentIdStore
 import com.example.threadkeystores.data.ThreadRepository
 import com.example.threadkeystores.util.hexToByteArray
+import com.example.threadkeystores.util.toHex
 import com.google.android.gms.threadnetwork.ThreadNetworkCredentials
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.security.SecureRandom
@@ -56,6 +60,22 @@ class AddCredentialViewModel(application: Application) : AndroidViewModel(applic
 
     private val _navigateBack = MutableSharedFlow<Unit>()
     val navigateBack: SharedFlow<Unit> = _navigateBack
+
+    /**
+     * Pure-functional preview of the TLV blob that would be submitted, derived
+     * from the form state. Null when the active mode can't produce a TLV
+     * (RANDOM always; NETWORK_ATTRS until required fields validate; TLV_HEX
+     * until input is even-length hex).
+     *
+     * For NETWORK_ATTRS, blank optionals are filled with deterministic
+     * placeholders (PSKc = 16x 0xBB, MLP = FD..00, extPan = 8x 0xAA, ts = 1)
+     * so the preview length is stable. The real submit path re-randomizes
+     * those via SecureRandom — never confuse the preview hex with the
+     * submitted hex when debugging.
+     */
+    val previewOdsTlvHex: StateFlow<String?> = _uiState
+        .map { buildPreviewTlvOrNull(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun setMode(mode: AddMode) {
         _uiState.value = _uiState.value.copy(mode = mode)
@@ -439,5 +459,76 @@ class AddCredentialViewModel(application: Application) : AndroidViewModel(applic
         write(type)
         write(value.size)
         write(value)
+    }
+
+    private fun buildPreviewTlvOrNull(state: AddUiState): String? = when (state.mode) {
+        AddMode.RANDOM -> null
+        AddMode.TLV_HEX -> {
+            val clean = state.tlvHex.replace(" ", "").replace(":", "").replace("\n", "")
+            if (clean.isNotEmpty() && clean.length % 2 == 0 && clean.all {
+                    it.isDigit() || it in 'a'..'f' || it in 'A'..'F'
+                }) clean.uppercase() else null
+        }
+        AddMode.NETWORK_ATTRS -> run {
+            val name = state.networkName.trim()
+            val channel = state.networkAttrChannel.trim().toIntOrNull()
+            val cleanPanId = state.networkAttrPanId
+                .replace(" ", "").replace("0x", "").replace("0X", "")
+            val panIdInt: Int? = if (cleanPanId.length in 1..4 &&
+                cleanPanId.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+            ) cleanPanId.toInt(16) else null
+            val cleanKey = state.networkAttrNetworkKey.replace(" ", "").replace(":", "")
+            val keyValid = cleanKey.length == 32 &&
+                cleanKey.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+
+            if (name.isEmpty() || name.length > 16 ||
+                channel == null || channel !in 11..26 ||
+                panIdInt == null ||
+                !keyValid
+            ) return@run null
+
+            val networkKey = cleanKey.hexToByteArray()
+
+            val cleanExt = state.networkAttrExtPanId.replace(" ", "").replace(":", "")
+            val extPan = if (cleanExt.length == 16 &&
+                cleanExt.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+            ) cleanExt.hexToByteArray() else ByteArray(8) { 0xAA.toByte() }
+
+            val cleanPskc = state.networkAttrPskc.replace(" ", "").replace(":", "")
+            val pskc = if (cleanPskc.length == 32 &&
+                cleanPskc.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+            ) cleanPskc.hexToByteArray() else ByteArray(16) { 0xBB.toByte() }
+
+            val cleanMlp = state.networkAttrMeshLocalPrefix.replace(" ", "").replace(":", "")
+            val mlp = if (cleanMlp.length == 16 &&
+                cleanMlp.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' } &&
+                cleanMlp.substring(0, 2).equals("FD", ignoreCase = true)
+            ) cleanMlp.hexToByteArray() else ByteArray(8).also { it[0] = 0xFD.toByte() }
+
+            val tsInput = state.networkAttrActiveTimestamp.trim()
+            val ts: Long = when {
+                tsInput.isEmpty() -> 1L
+                tsInput.startsWith("0x", ignoreCase = true) -> try {
+                    java.lang.Long.parseUnsignedLong(
+                        tsInput.removePrefix("0x").removePrefix("0X"),
+                        16,
+                    )
+                } catch (_: NumberFormatException) { 1L }
+                else -> tsInput.toLongOrNull() ?: 1L
+            }
+
+            try {
+                buildOperationalDatasetTlv(
+                    networkName = name,
+                    channel = channel,
+                    panId = panIdInt,
+                    extPanId = extPan,
+                    networkKey = networkKey,
+                    pskc = pskc,
+                    meshLocalPrefix = mlp,
+                    activeTimestampSeconds = ts,
+                ).toHex()
+            } catch (_: Exception) { null }
+        }
     }
 }
