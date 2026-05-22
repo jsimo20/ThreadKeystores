@@ -1,8 +1,12 @@
 package com.example.threadkeystores.ui.detail
 
 import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,15 +15,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -39,18 +48,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.threadkeystores.MainActivity
 import com.example.threadkeystores.data.BorderAgentIdStore
 import com.example.threadkeystores.data.ThreadRepository
+import com.example.threadkeystores.ui.components.CredentialHero
+import com.example.threadkeystores.ui.components.DangerZone
+import com.example.threadkeystores.ui.components.DetailSection
+import com.example.threadkeystores.ui.components.PillStatus
+import com.example.threadkeystores.ui.components.PillTone
+import com.example.threadkeystores.ui.components.SectionTone
 import com.example.threadkeystores.ui.home.HomeUiState
 import com.example.threadkeystores.ui.home.HomeViewModel
+import com.example.threadkeystores.ui.theme.GeistMono
+import com.example.threadkeystores.ui.theme.ThreadTheme
 import com.example.threadkeystores.util.hexToByteArray
 import com.example.threadkeystores.util.toHex
 import com.google.android.gms.threadnetwork.IsPreferredCredentialsResult
@@ -77,24 +96,12 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
     private val _isCheckingPreferred = MutableStateFlow(false)
     val isCheckingPreferred: StateFlow<Boolean> = _isCheckingPreferred
 
-    // null = unknown / not probed yet, true = this credential IS preferred, false = not preferred
     private val _isPreferred = MutableStateFlow<Boolean?>(null)
     val isPreferred: StateFlow<Boolean?> = _isPreferred
 
-    /**
-     * Look up the Border Agent ID that was used when this credential was added
-     * to the keystore by this app. Returns null if no mapping is stored (e.g.
-     * the credential was added by another app, or app data was cleared).
-     */
-    fun getStoredBorderAgentId(extendedPanId: ByteArray?): ByteArray? {
-        return borderAgentIdStore.get(extendedPanId)
-    }
+    fun getStoredBorderAgentId(extendedPanId: ByteArray?): ByteArray? =
+        borderAgentIdStore.get(extendedPanId)
 
-    /**
-     * Silently probe whether this credential is the device's preferred credential.
-     * Unlike checkIfPreferred, this does not emit a user-visible message — it just
-     * updates isPreferred so the UI can decorate the screen (badge, delete warning).
-     */
     fun probePreferredStatus(credentials: ThreadNetworkCredentials) {
         viewModelScope.launch {
             try {
@@ -136,7 +143,6 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try {
                 repository.removeCredentials(borderAgentId)
-                // Clean up our local mapping too.
                 borderAgentIdStore.remove(extendedPanId)
                 _message.emit("Credential removed")
                 _navigateBack.emit(Unit)
@@ -166,15 +172,11 @@ fun CredentialDetailScreen(
         (homeState as? HomeUiState.Success)?.credentials?.getOrNull(credentialIndex)
     }
     val isCheckingPreferred by detailViewModel.isCheckingPreferred.collectAsState()
-    // For the preferred view we already know it's preferred — skip the probe.
     val isPreferred by detailViewModel.isPreferred.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var manualBorderAgentId by remember { mutableStateOf("") }
     var manualBorderAgentIdError by remember { mutableStateOf<String?>(null) }
 
-    // Silently probe preferred status on first load so we can decorate the UI
-    // and warn the user before they try to remove the preferred credential.
-    // Skip the probe in preferred view — we already know it's preferred.
     LaunchedEffect(credential) {
         if (credential != null && !isPreferredView) {
             detailViewModel.probePreferredStatus(credential)
@@ -182,144 +184,193 @@ fun CredentialDetailScreen(
     }
 
     LaunchedEffect(Unit) {
-        detailViewModel.message.collect { msg ->
-            snackbarHostState.showSnackbar(msg)
-        }
+        detailViewModel.message.collect { msg -> snackbarHostState.showSnackbar(msg) }
     }
-
     LaunchedEffect(Unit) {
-        detailViewModel.navigateBack.collect {
-            onNavigateBack()
-        }
+        detailViewModel.navigateBack.collect { onNavigateBack() }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(credential?.networkName ?: "Credential Detail") },
+                title = { Text(credential?.networkName ?: "Credential") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                actions = {
-                    if (!isPreferredView) {
-                        IconButton(
-                            onClick = { showDeleteDialog = true },
-                            enabled = isPreferred != null
-                        ) {
-                            Icon(
-                                Icons.Default.Delete,
-                                contentDescription = "Delete",
-                                tint = if (isPreferred != null)
-                                    MaterialTheme.colorScheme.error
-                                else
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                            )
-                        }
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
             )
         }
     ) { innerPadding ->
         if (credential == null) {
-            Text(
-                text = "Credential not found",
-                modifier = Modifier.padding(innerPadding).padding(16.dp)
-            )
-        } else {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center,
             ) {
-                if (isPreferredView || isPreferred == true) {
-                    PreferredBadge()
-                }
+                Text(
+                    text = "Credential not found",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            return@Scaffold
+        }
 
-                DetailSection("Network Info") {
-                    DetailRow("Network Name", credential.networkName ?: "N/A")
-                    DetailRow("Channel", credential.channel.toString())
-                    DetailRow("Channel Page", credential.channelPage.toString())
-                    DetailRow("PAN ID", "0x${"%04X".format(credential.panId)}")
-                }
+        val storedBaId = remember(credential) {
+            detailViewModel.getStoredBorderAgentId(credential.extendedPanId)
+        }
 
-                val storedBaIdForDisplay = remember(credential) {
-                    detailViewModel.getStoredBorderAgentId(credential.extendedPanId)
-                }
-                DetailSection("Identifiers") {
-                    DetailRowMono("Extended PAN ID", credential.extendedPanId?.toHex() ?: "N/A")
-                    DetailRowMono("Mesh Local Prefix", credential.meshLocalPrefix?.toHex() ?: "N/A")
-                    DetailRowMono(
-                        "Border Agent ID (stored locally)",
-                        storedBaIdForDisplay?.toHex() ?: "Not stored — added outside this app"
-                    )
-                }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CredentialHero(
+                networkName = credential.networkName ?: "Unknown Network",
+                subtitle = null,
+                isPreferred = isPreferredView || isPreferred == true,
+                channel = credential.channel,
+                panIdHex = "0x${"%04X".format(credential.panId)}",
+                channelPage = credential.channelPage,
+            )
 
-                DetailSection("Security") {
-                    DetailRowMono("Network Key", credential.networkKey?.toHex() ?: "N/A")
-                    DetailRowMono("PSKc", credential.pskc?.toHex() ?: "N/A")
-                }
+            DetailSection(
+                title = "Network info",
+                icon = Icons.Filled.Wifi,
+            ) {
+                KeyValueRow("Network Name", credential.networkName ?: "—")
+                KeyValueRow("Channel", credential.channel.toString())
+                KeyValueRow("Channel Page", credential.channelPage.toString())
+                KeyValueRow("PAN ID", "0x${"%04X".format(credential.panId)}")
+            }
 
-                DetailSection("Dataset") {
-                    DetailRowMono(
-                        "Active Operational Dataset",
-                        credential.activeOperationalDataset?.toHex() ?: "N/A"
-                    )
-                }
+            DetailSection(
+                title = "Identifiers",
+                icon = Icons.Filled.Badge,
+                trailing = {
+                    if (storedBaId == null && !isPreferredView) {
+                        PillStatus(text = "NO LOCAL MAP", tone = PillTone.Grey)
+                    }
+                },
+            ) {
+                HexFieldRow("Extended PAN ID", credential.extendedPanId?.toHex())
+                HexFieldRow("Mesh Local Prefix", credential.meshLocalPrefix?.toHex())
+                HexFieldRow(
+                    label = "Border Agent ID (stored locally)",
+                    value = storedBaId?.toHex(),
+                    placeholder = "Not stored — added outside this app",
+                )
+            }
 
-                DetailSection("Timestamps") {
-                    val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-                    DetailRow(
-                        "Created",
-                        if (credential.createdAtMillis > 0)
-                            dateFormat.format(Date(credential.createdAtMillis))
-                        else "N/A"
-                    )
-                    DetailRow(
-                        "Updated",
-                        if (credential.updatedAtMillis > 0)
-                            dateFormat.format(Date(credential.updatedAtMillis))
-                        else "N/A"
-                    )
-                }
+            DetailSection(
+                title = "Security",
+                icon = Icons.Filled.Key,
+                tone = SectionTone.Amber,
+                trailing = { PillStatus(text = "SENSITIVE", tone = PillTone.Amber) },
+            ) {
+                HexFieldRow("Network Key", credential.networkKey?.toHex())
+                HexFieldRow("PSKc", credential.pskc?.toHex())
+            }
 
-                if (isPreferredView) {
-                    Text(
-                        text = "Read-only — stored by another app (GPS preferred)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            DetailSection(
+                title = "Dataset",
+                icon = Icons.Filled.Code,
+            ) {
+                HexFieldRow(
+                    label = "Active Operational Dataset",
+                    value = credential.activeOperationalDataset?.toHex(),
+                )
+            }
+
+            DetailSection(
+                title = "Timestamps",
+                icon = Icons.Filled.Schedule,
+            ) {
+                val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+                KeyValueRow(
+                    "Created",
+                    if (credential.createdAtMillis > 0) fmt.format(Date(credential.createdAtMillis)) else "—"
+                )
+                KeyValueRow(
+                    "Updated",
+                    if (credential.updatedAtMillis > 0) fmt.format(Date(credential.updatedAtMillis)) else "—"
+                )
+            }
+
+            if (isPreferredView) {
+                Text(
+                    text = "Read-only — stored by another app (Google Play Services preferred).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { detailViewModel.checkIfPreferred(credential) },
+                        enabled = !isCheckingPreferred,
                     ) {
-                        TextButton(
-                            onClick = { detailViewModel.checkIfPreferred(credential) },
-                            enabled = !isCheckingPreferred
-                        ) {
-                            Text("Check if Preferred")
-                        }
-                        if (isCheckingPreferred) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Text(
-                                text = "Querying…",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text("Check if preferred")
+                    }
+                    if (isCheckingPreferred) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Text(
+                            text = "Querying…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+
+                DangerZone {
+                    Text(
+                        text = "Remove credential",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Removes the credential from GPS for this app. Other apps that " +
+                            "stored the same credential are unaffected.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = { showDeleteDialog = true },
+                        enabled = isPreferred != null,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContentColor = MaterialTheme.colorScheme.outline,
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.DeleteForever,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        Text("Remove from keystore", fontSize = 13.sp)
                     }
                 }
             }
@@ -327,258 +378,229 @@ fun CredentialDetailScreen(
     }
 
     if (showDeleteDialog && credential != null) {
-        // Try to find the Border Agent ID that was used when this credential
-        // was added locally. If found, we can remove without further input.
-        val storedBaId = remember(credential) {
+        val storedBaIdForDialog = remember(credential) {
             detailViewModel.getStoredBorderAgentId(credential.extendedPanId)
         }
-
-        AlertDialog(
-            onDismissRequest = {
+        RemoveCredentialDialog(
+            networkName = credential.networkName ?: "this network",
+            isPreferred = isPreferred == true,
+            storedBorderAgentId = storedBaIdForDialog,
+            manualBorderAgentId = manualBorderAgentId,
+            manualBorderAgentIdError = manualBorderAgentIdError,
+            onManualBorderAgentIdChange = {
+                manualBorderAgentId = it
+                manualBorderAgentIdError = null
+            },
+            onDismiss = {
                 showDeleteDialog = false
                 manualBorderAgentId = ""
                 manualBorderAgentIdError = null
             },
-            title = { Text("Remove Credential") },
-            text = {
-                Column {
-                    if (isPreferred == true) {
-                        PreferredDeleteWarning()
-                        Spacer(modifier = Modifier.height(12.dp))
+            onConfirm = {
+                val baIdBytes: ByteArray? = if (storedBaIdForDialog != null) {
+                    storedBaIdForDialog
+                } else {
+                    val clean = manualBorderAgentId.replace(" ", "").replace(":", "")
+                    val valid = clean.length == 32 && clean.all {
+                        it.isDigit() || it in 'a'..'f' || it in 'A'..'F'
                     }
-                    Text("Remove \"${credential.networkName}\" from the keystore?")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (storedBaId != null) {
-                        Text(
-                            text = "Border Agent ID (from local mapping):",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = storedBaId.toHex(),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace
-                        )
+                    if (!valid) {
+                        manualBorderAgentIdError = "Must be 32 hex characters (16 bytes)"
+                        null
                     } else {
-                        Text(
-                            text = "This credential has no stored Border Agent ID (it may have been added by another app). Enter the 16-byte Border Agent ID used when it was added:",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = manualBorderAgentId,
-                            onValueChange = {
-                                manualBorderAgentId = it
-                                manualBorderAgentIdError = null
-                            },
-                            label = { Text("Border Agent ID (32 hex chars)") },
-                            placeholder = { Text("e.g. 0102030405060708090A0B0C0D0E0F10") },
-                            isError = manualBorderAgentIdError != null,
-                            supportingText = manualBorderAgentIdError?.let { err ->
-                                { Text(err, color = MaterialTheme.colorScheme.error) }
-                            },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        try { clean.hexToByteArray() } catch (_: Exception) {
+                            manualBorderAgentIdError = "Invalid hex"; null
+                        }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val baIdBytes: ByteArray? = if (storedBaId != null) {
-                            storedBaId
-                        } else {
-                            val clean = manualBorderAgentId
-                                .replace(" ", "")
-                                .replace(":", "")
-                            val valid = clean.length == 32 && clean.all {
-                                it.isDigit() || it in 'a'..'f' || it in 'A'..'F'
-                            }
-                            if (!valid) {
-                                manualBorderAgentIdError = "Must be 32 hex characters (16 bytes)"
-                                null
-                            } else {
-                                try {
-                                    clean.hexToByteArray()
-                                } catch (_: Exception) {
-                                    manualBorderAgentIdError = "Invalid hex"
-                                    null
-                                }
-                            }
-                        }
-
-                        if (baIdBytes != null) {
-                            showDeleteDialog = false
-                            manualBorderAgentId = ""
-                            manualBorderAgentIdError = null
-                            detailViewModel.removeCredential(
-                                borderAgentId = baIdBytes,
-                                extendedPanId = credential.extendedPanId
-                            )
-                        }
-                    }
-                ) {
-                    Text(
-                        text = if (isPreferred == true) "Remove anyway" else "Remove",
-                        color = MaterialTheme.colorScheme.error
+                if (baIdBytes != null) {
+                    showDeleteDialog = false
+                    manualBorderAgentId = ""
+                    manualBorderAgentIdError = null
+                    detailViewModel.removeCredential(
+                        borderAgentId = baIdBytes,
+                        extendedPanId = credential.extendedPanId,
                     )
                 }
             },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteDialog = false
-                        manualBorderAgentId = ""
-                        manualBorderAgentIdError = null
-                    }
-                ) {
-                    Text("Cancel")
-                }
-            }
         )
     }
 }
 
 @Composable
-fun DetailSection(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            content()
-        }
-    }
-}
-
-@Composable
-fun DetailRow(label: String, value: String) {
+private fun KeyValueRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
 
 @Composable
-private fun PreferredBadge() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+private fun HexFieldRow(
+    label: String,
+    value: String?,
+    placeholder: String = "—",
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
     ) {
-        Row(
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(ThreadTheme.colors.monoContainer)
+                .padding(PaddingValues(horizontal = 10.dp, vertical = 6.dp)),
+        ) {
+            Text(
+                text = value ?: placeholder,
+                fontFamily = if (value != null) GeistMono else null,
+                fontSize = 12.sp,
+                color = if (value != null) ThreadTheme.colors.mono
+                        else MaterialTheme.colorScheme.outline,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RemoveCredentialDialog(
+    networkName: String,
+    isPreferred: Boolean,
+    storedBorderAgentId: ByteArray?,
+    manualBorderAgentId: String,
+    manualBorderAgentIdError: String?,
+    onManualBorderAgentIdChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Remove credential") },
+        text = {
+            Column {
+                if (isPreferred) {
+                    PreferredDeleteWarningBlock()
+                    Spacer(Modifier.height(12.dp))
+                }
+                Text("Remove \"$networkName\" from the keystore?")
+                Spacer(Modifier.height(8.dp))
+                if (storedBorderAgentId != null) {
+                    Text(
+                        text = "Border Agent ID (from local mapping):",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = storedBorderAgentId.toHex(),
+                        fontFamily = GeistMono,
+                        fontSize = 12.sp,
+                    )
+                } else {
+                    Text(
+                        text = "This credential has no stored Border Agent ID (it may have been " +
+                            "added by another app). Enter the 16-byte Border Agent ID used " +
+                            "when it was added:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = manualBorderAgentId,
+                        onValueChange = onManualBorderAgentIdChange,
+                        label = { Text("Border Agent ID (32 hex chars)") },
+                        placeholder = { Text("e.g. 0102030405060708090A0B0C0D0E0F10") },
+                        isError = manualBorderAgentIdError != null,
+                        supportingText = manualBorderAgentIdError?.let { err ->
+                            { Text(err, color = MaterialTheme.colorScheme.error) }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = if (isPreferred) "Remove anyway" else "Remove",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+@Composable
+private fun PreferredDeleteWarningBlock() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.error.copy(alpha = 0.4f),
+                RoundedCornerShape(10.dp),
+            )
+            .padding(12.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.Star,
+                imageVector = Icons.Default.Warning,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.size(16.dp),
             )
-            Column {
-                Text(
-                    text = "PREFERRED on this device",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-                Text(
-                    text = "Google Play Services will hand this credential out to Thread accessories by default.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreferredDeleteWarning() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Text(
-                    text = "This is the PREFERRED credential",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "The Thread Network API only lets an app remove credentials it added " +
-                    "itself. If this credential was added by another app (Home, HomePod, Nest, " +
-                    "etc.), GPS will silently ignore the remove call and only this app's local " +
-                    "Border Agent ID mapping will be cleared — the preferred credential will " +
-                    "still be live on the device.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "To clear the preferred credential device-wide, see the Menu tab → " +
-                    "\"Clear Preferred Credentials\" for the full ADB instructions.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer
+                text = "This is the PREFERRED credential",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onErrorContainer,
             )
         }
-    }
-}
-
-@Composable
-fun DetailRowMono(label: String, value: String) {
-    Column(modifier = Modifier.padding(vertical = 2.dp)) {
+        Spacer(Modifier.height(6.dp))
         Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = "GPS only lets an app remove credentials it added itself. If this " +
+                "credential was added by another app (Home, HomePod, Nest, etc.), the " +
+                "remove call is silently ignored — only the local Border Agent ID mapping " +
+                "is cleared. The preferred credential stays live on the device.",
+            fontSize = 11.5.sp,
+            color = MaterialTheme.colorScheme.onErrorContainer,
         )
+        Spacer(Modifier.height(6.dp))
         Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            modifier = Modifier.padding(top = 2.dp)
+            text = "To clear it device-wide, see Menu → Clear Preferred Credentials.",
+            fontSize = 11.5.sp,
+            color = MaterialTheme.colorScheme.onErrorContainer,
         )
     }
 }
