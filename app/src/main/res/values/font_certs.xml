@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="com_google_android_gms_fonts_certs">
+        <item>@array/com_google_android_gms_fonts_certs_dev</item>
+        <item>@array/com_google_android_gms_fonts_certs_prod</item>
+    </array>
+    <string-array name="com_google_android_gms_fonts_certs_dev">
+        <item>
+            MIIEqDCCA5CgAwIBAgIJANWFuGx90071MA0GCSqGSIb3DQEBBAUAMIGUMQswCQYD
+            VQQGEwJVUzETMBEGA1UECBMKQ2FsaWZvcm5pYTEWMBQGA1UEBxMNU2FuIEZyYW5j
+            aXNjbzETMBEGA1UEChMKR29vZ2xlIEluYzEUMBIGA1UECxMLRW5naW5lZXJpbmcx
+            FDASBgNVBAMTC0dvb2dsZSBUZXN0MB4XDTE1MDcyNTEzMDIxN1oXDTQ1MDcxODEz
+            MDIxN1owgZQxCzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMRYwFAYD
+            VQQHEw1TYW4gRnJhbmNpc2NvMRMwEQYDVQQKEwpHb29nbGUgSW5jMRQwEgYDVQQL
+            EwtFbmdpbmVlcmluZzEUMBIGA1UEAxMLR29vZ2xlIFRlc3QwggEiMA0GCSqGSIb3
+            DQEBAQUAA4IBDwAwggEKAoIBAQC0myoOHszA7Iu/bRPmSBGYH6MEeIXsO3gQW0+g
+            d8BicTvAGNtGTkQLwYkD0Yl6RMNPQ+3nSQ4GVJKP0Cxf7CKk7jyxnp3k7CKy3yV
+            jOO0K43qc2Gx7IbBL2m+mlkyBQy50LRHxPLVG+s7fWpkE6ZFHq9t1Nwf6V1w5kiy
+            rkgbdFmqJsMm3RX5Oq1A3N09XFuW8XfMoVVrFmZ0h7n2RNIq4qIqJCJtb+HFxIW3
+            z+K3w1OGpL1vABcbV76vr7HK9i0sVL7fjmCHi+ND3Uu7DP3iy6Q8PMSQ3DKdM/7k
+            5OiSLMLt3zfv8Ic3MpRdg0cDSO1mGCbdlZIDaHvTAgMBAAGjgfYwgfMwHQYDVR0O
+            BBYEFE4dpSesxRJr3E7AKKAnGCKriOo9MIHDBgNVHSMEgbswgbiAFE4dpSesxRJr
+            3E7AKKAnGCKriOo9oYGapIGXMIGUMQswCQYDVQQGEwJVUzETMBEGA1UECBMKQ2Fs
+            aWZvcm5pYTEWMBQGA1UEBxMNU2FuIEZyYW5jaXNjbzETMBEGA1UEChMKR29vZ2xl
+            IEluYzEUMBIGA1UECxMLRW5naW5lZXJpbmcxFDASBgNVBAMTC0dvb2dsZSBUZXN0
+            ggkA1YW4bH3TjjkwDAYDVR0TBAUwAwEB/zALBgNVHQ8EBAMCAQYwDQYJKoZIhvcN
+            AQEEBQADggEBADIQfVMfRD1GGUgxKJbBQZo6OqrFR5JX0AHh0aKBsn0FtjgQRGZl
+            o7FOUwQ9CZ9dQCVRZXcYhv5SPYP0Rl4vQwNSoVS3LH1z5g3Ld1/Ue/VkNHh1M/x
+            7y+nVimfOzRzF+/8eLr2O+d7NXrP97BCCAF99RaLAIXoEwbD0pUYBvVr4IzFUxuK
+            9Ld5KV/GmGlAoWphtKnfZl4jZQvmJ+ZkE8B3X44c4jbmHsH97qH4Xbwmwl7g6zc
+            2p04kbBZZiJ7j3E7WDTWY0FX0s98MU6IJWzWx62/jd6AVbQT5eVSyGWfzjWvq7+U
+            CnJBqQlVeFGT3n2JK1ItAKp5DQ0=
+        </item>
+    </string-array>
+    <string-array name="com_google_android_gms_fonts_certs_prod">
+        <item>
+            MIIEQzCCAyugAwIBAgIJAMLgh0ZkSjCNMA0GCSqGSIb3DQEBBAUAMHMxCzAJBgNV
+            BAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMRYwFAYDVQQHEw1Nb3VudGFpbiBW
+            aWV3MRQwEgYDVQQKEwtHb29nbGUgSW5jLjEhMB8GA1UEAxMYR29vZ2xlIENvbnRl
+            bnQgU2lnbmluZzAeFw0xNTA2MDIyMzIxMDVaFw00NTA2MDIyMzIxMDVaMHMxCzAJ
+            BgNVBAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMRYwFAYDVQQHEw1Nb3VudGFp
+            biBWaWV3MRQwEgYDVQQKEwtHb29nbGUgSW5jLjEhMB8GA1UEAxMYR29vZ2xlIENv
+            bnRlbnQgU2lnbmluZzCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMEi
+            +lEpGNS2kBpF0PVVVgQlzWrWdMK7N18xjZ84Fkpf+BDQQlq2MLXQSY7hNNy1vqd
+            MLcxJT7n8HNuoInQbGV1JbbQj7qIVINhGHbmGKhRERYvgwJyoFMDk/TaZ5tNGsLd
+            p6UVlnxHLBNKx7ZhVLuO7u6p5Vu3sTqCYd5UVoRrHYSqJm7cZ0pNQGikUU4R+wZp
+            nUdAGiAJVQ2wgBWG7+DpEKWKNk2XPEJ+K7C7C8a8mJNf98QE/cXkGvL8QjN/7qj5
+            +N8VqW/gPajPBBBM1sA/q7mGQmEm8r2lLn3YMLxaB1j+KPvUMhwRMT/eE4MZsrUr
+            WzphHyECAwEAAaOB1zCB1DAdBgNVHQ4EFgQUYJpGkO3ioJ+IfXJBlnSMjH0pUjQw
+            gaQGA1UdIwSBnDCBmYAUYJpGkO3ioJ+IfXJBlnSMjH0pUjShd6R1MHMxCzAJBgNV
+            BAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMRYwFAYDVQQHEw1Nb3VudGFpbiBW
+            aWV3MRQwEgYDVQQKEwtHb29nbGUgSW5jLjEhMB8GA1UEAxMYR29vZ2xlIENvbnRl
+            bnQgU2lnbmluZ4IJAMLgh0ZkSjCNMAwGA1UdEwQFMAMBAf8wDQYJKoZIhvcNAQEE
+            BQADggEBADfJCh3RD+Gl/F4HgCFO3B7OJBfGfn5Fni90q87SMJP5xHoS6k0fzV9b
+            7C3aJCPkPHkdPH2Dq9Ke96FwfUoVCxOiCVWtKBPidqWUlsFB4cFBidlkOVP9E2sO
+            hxfBrMjUE0SIDFIgJFzEqZJmf5yT3tJyF6HEJNuM0LCX8l0YXSa4Gd3z+yD8Mhm
+            0l3p3Mvz2VG3LOBtcKoiJSFpAQsRlxY2E5n1k5e/eTZvxTpOh9KjuPHPXW0s0+v7
+            7kn7H2PNDz3PZQF6B6J5H1g6K6/yRNd2UUqm8JHN7N+D3mMxfG0V3gS1nvr/eDDp
+            PaRlb4ZfKHJJBXsFHjYs=
+        </item>
+    </string-array>
+</resources>

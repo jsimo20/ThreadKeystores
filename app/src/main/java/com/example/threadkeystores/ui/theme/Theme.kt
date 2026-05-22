@@ -5,6 +5,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
@@ -26,7 +31,7 @@ private val LightColorScheme = lightColorScheme(
     tertiaryContainer   = SpectrumGreenContainer,
     onTertiaryContainer = SpectrumOnGreenContainer,
 
-    // Page background — light grey like Spectrum's content areas
+    // Page background — light grey
     background          = SpectrumBackground,
     onBackground        = SpectrumOnBg,
 
@@ -36,7 +41,8 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant      = SpectrumSurfaceVar,
     onSurfaceVariant    = SpectrumGrey,
 
-    outline             = Color(0xFFCDD3DA),
+    outline             = SpectrumOutline,
+    outlineVariant      = SpectrumOutlineSoft,
 
     error               = SpectrumError,
     onError             = Color.White,
@@ -60,15 +66,15 @@ private val DarkColorScheme = darkColorScheme(
     tertiaryContainer   = Color(0xFF004D25),
     onTertiaryContainer = SpectrumGreenContainer,
 
-    background          = SpectrumDarkBg,
+    background          = SpectrumDarkBg,           // cooler #0A1424
     onBackground        = SpectrumOnDarkBg,
 
-    surface             = SpectrumDarkSurface,
+    surface             = SpectrumDarkSurface,      // cooler #15233A
     onSurface           = SpectrumOnDarkBg,
-    surfaceVariant      = SpectrumDarkSurfaceVar,
+    surfaceVariant      = SpectrumDarkSurfaceVar,   // cooler #1F2E48
     onSurfaceVariant    = SpectrumDarkGrey,
 
-    outline             = Color(0xFF3A4D5C),
+    outline             = SpectrumDarkOutline,      // cooler #2E3F5C
 
     error               = Color(0xFFEF9A9A),
     onError             = Color(0xFF7F0000),
@@ -76,18 +82,59 @@ private val DarkColorScheme = darkColorScheme(
     onErrorContainer    = Color(0xFFFFCDD2),
 )
 
+// Extended colors — Material 3 ColorScheme has no slot for "warning amber".
+// Exposed via CompositionLocal so screens can read it like MaterialTheme.colorScheme.*.
+// Use: val amber = LocalThreadColors.current.amber
+@Immutable
+data class ThreadExtendedColors(
+    val amber: Color,
+    val amberContainer: Color,
+    val onAmberContainer: Color,
+    val mono: Color,          // hex/code text — slightly muted vs onBackground
+    val monoContainer: Color, // hex value pill bg
+)
+
+private val LightExtendedColors = ThreadExtendedColors(
+    amber = SpectrumAmber,
+    amberContainer = SpectrumAmberContainer,
+    onAmberContainer = SpectrumOnAmberContainer,
+    mono = SpectrumOnBg,
+    monoContainer = SpectrumSurfaceVar,
+)
+
+private val DarkExtendedColors = ThreadExtendedColors(
+    amber = Color(0xFFFBBF24),
+    amberContainer = Color(0xFF422A00),
+    onAmberContainer = SpectrumAmberContainer,
+    mono = SpectrumOnDarkBg,
+    monoContainer = SpectrumDarkSurfaceVar,
+)
+
+val LocalThreadColors = staticCompositionLocalOf { LightExtendedColors }
+
+/** Convenience: `ThreadTheme.colors.amber` — mirrors `MaterialTheme.colorScheme`. */
+object ThreadTheme {
+    val colors: ThreadExtendedColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalThreadColors.current
+}
+
 @Composable
 fun ThreadKeystoresTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     // Dynamic color is intentionally disabled — it would override this scheme
     // with wallpaper-derived colors on Android 12+, losing the Spectrum look.
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val extended = if (darkTheme) DarkExtendedColors else LightExtendedColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalThreadColors provides extended) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content,
+        )
+    }
 }
