@@ -108,7 +108,6 @@ private fun Gallery() {
             panIdHex = "0x3918",
             threadVersion = "1.1.1",
             isCompliant = true,
-            onPrefill = {},
             onToggleTxt = {},
         )
 
@@ -124,7 +123,6 @@ private fun Gallery() {
             panIdHex = null,
             threadVersion = "1.3",
             isCompliant = false,
-            onPrefill = {},
             onToggleTxt = {},
         )
 

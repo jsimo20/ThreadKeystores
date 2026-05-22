@@ -13,14 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,12 +37,9 @@ import com.example.threadkeystores.ui.theme.ThreadTheme
  * Discovery screen).
  *
  * Compliance is a first-class state: a non-compliant BAID (≠ 16 bytes) gets an
- * amber pill, a warning block explaining the GPS rejection, and the
- * "Pre-fill new credential" CTA disabled. Compliant routers can be tapped
- * straight through to the Add Credential flow.
+ * amber pill and a warning block explaining the GPS rejection.
  *
  * @param threadVersion "1.1.1" / "1.3" / "1.4" — caller pulls from `tv` TXT.
- * @param onPrefill     Triggered by the primary CTA. Wire to navigate(Add.createRoute(...)).
  * @param onToggleTxt   Triggered by the chevron — caller toggles a state that
  *                      renders the full TXT records list below the card.
  */
@@ -60,7 +56,6 @@ fun BorderRouterCard(
     panIdHex: String?,
     threadVersion: String?,
     isCompliant: Boolean,
-    onPrefill: () -> Unit,
     onToggleTxt: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -175,38 +170,30 @@ fun BorderRouterCard(
         }
 
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = onPrefill,
-                enabled = isCompliant,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    disabledContentColor = MaterialTheme.colorScheme.outline,
-                ),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f).height(40.dp),
-            ) {
-                Text(
-                    text = "Pre-fill new credential",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            IconButton(
-                onClick = onToggleTxt,
-                modifier = Modifier
-                    .size(width = 44.dp, height = 40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.ExpandMore,
-                    contentDescription = "Show TXT records",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                .clickable(onClick = onToggleTxt),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "TXT records",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.Filled.ExpandMore,
+                contentDescription = "Show TXT records",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }
