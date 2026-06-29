@@ -45,3 +45,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Ephemeral session state — may contain debugging notes / PII; do not publish
+session-context.md
